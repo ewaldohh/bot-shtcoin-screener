@@ -1,0 +1,14 @@
+{
+  "name": "DAMM Screener — Solana",
+  "short_name": "DAMM Scan",
+  "description": "Token screener for DAMM liquidity on Solana",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020c06",
+  "theme_color": "#00ff88",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

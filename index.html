@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <meta name="theme-color" content="#00ff88"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="DAMM Scan"/>
+  <title>DAMM Screener · Solana</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    :root{
+      --bg:#020c06;--bg2:#071410;--bg3:#0c1f18;
+      --green:#00ff88;--green2:#00cc66;
+      --amber:#ffb800;--red:#ff3b5c;
+      --dim:#2a4a3a;--text:#c8f0dc;--muted:#4a7a60;--border:#1a3a28;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;overflow-x:hidden;}
+    #app{min-height:100vh;padding:16px 12px 80px;
+      background:var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 40% at 50% -10%,rgba(0,255,136,.07) 0%,transparent 60%),
+        repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,255,136,.025) 40px),
+        repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,255,136,.015) 40px);
+    }
+
+    /* HEADER */
+    .hdr{text-align:center;margin-bottom:20px;}
+    .hdr-title{font-family:'Orbitron',monospace;font-size:clamp(16px,5vw,26px);font-weight:900;color:var(--green);
+      text-shadow:0 0 24px rgba(0,255,136,.5),0 0 50px rgba(0,255,136,.2);letter-spacing:3px;}
+    .hdr-sub{font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:2px;}
+    .badge{display:inline-block;background:rgba(0,255,136,.1);border:1px solid var(--green2);
+      color:var(--green);font-size:8px;padding:2px 7px;border-radius:2px;letter-spacing:1px;margin-top:6px;}
+
+    /* INFO */
+    .info-bar{background:rgba(0,255,136,.04);border:1px solid var(--border);border-left:3px solid var(--amber);
+      padding:9px 12px;font-size:9px;color:var(--muted);line-height:1.8;border-radius:2px;margin-bottom:14px;}
+    .info-bar b{color:var(--amber);}
+
+    /* CONTROLS */
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+    .scan-btn{background:var(--green);color:#000;border:none;padding:11px 20px;font-family:'JetBrains Mono',monospace;
+      font-size:11px;font-weight:700;letter-spacing:2px;cursor:pointer;border-radius:2px;flex-shrink:0;transition:all .15s;
+      -webkit-appearance:none;}
+    .scan-btn:active{background:#00ffaa;box-shadow:0 0 16px rgba(0,255,136,.4);}
+    .scan-btn:disabled{background:var(--dim);color:var(--muted);}
+    select{background:var(--bg3);border:1px solid var(--border);color:var(--text);
+      font-family:'JetBrains Mono',monospace;font-size:10px;padding:9px 10px;border-radius:2px;
+      -webkit-appearance:none;appearance:none;cursor:pointer;outline:none;flex:1;min-width:100px;}
+
+    /* STATUS */
+    .status{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted);margin-bottom:12px;}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);
+      animation:pulse 1.2s ease-in-out infinite;flex-shrink:0;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.8);}}
+    .scan-line{height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);
+      animation:scanline 1.4s linear infinite;overflow:hidden;}
+    @keyframes scanline{0%{transform:translateX(-100%);}100%{transform:translateX(100%);}}
+
+    /* ERROR */
+    .err-box{background:rgba(255,184,0,.06);border:1px solid rgba(255,184,0,.2);border-left:3px solid var(--amber);
+      padding:10px 12px;font-size:9px;color:#cc9900;border-radius:2px;margin-bottom:12px;line-height:1.8;}
+
+    /* CARDS */
+    .cards{display:flex;flex-direction:column;gap:10px;}
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:12px 13px;
+      position:relative;overflow:hidden;}
+    .card.clean{border-left:3px solid var(--green);}
+    .card.caution{border-left:3px solid var(--amber);}
+    .card.flagged{border-left:3px solid var(--red);opacity:.72;}
+
+    .score-bar{position:absolute;top:0;left:0;right:0;height:2px;background:var(--border);}
+    .score-fill{height:100%;transition:width .5s ease;}
+
+    .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:10px;}
+    .tname{font-size:14px;font-weight:700;color:#fff;letter-spacing:.5px;word-break:break-word;}
+    .tsym{font-size:10px;color:var(--muted);margin-top:2px;}
+    .score-num{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;text-align:right;flex-shrink:0;}
+    .score-lbl{font-size:8px;letter-spacing:1px;text-align:right;}
+    .verdict{font-size:9px;font-weight:700;letter-spacing:1.5px;padding:3px 8px;border-radius:2px;
+      display:inline-block;margin-top:3px;}
+    .verdict.PASS{background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.3);}
+    .verdict.CAUTION{background:rgba(255,184,0,.12);color:var(--amber);border:1px solid rgba(255,184,0,.3);}
+    .verdict.FAIL{background:rgba(255,59,92,.12);color:var(--red);border:1px solid rgba(255,59,92,.3);}
+
+    .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:9px;}
+    .m{background:var(--bg3);border:1px solid var(--border);padding:6px 7px;border-radius:2px;}
+    .ml{font-size:8px;color:var(--muted);letter-spacing:.8px;margin-bottom:2px;}
+    .mv{font-size:11px;font-weight:500;}
+    .mv.g{color:var(--green)}.mv.w{color:var(--amber)}.mv.r{color:var(--red)}.mv.n{color:var(--text)}
+
+    .flags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;}
+    .flag{font-size:8px;padding:2px 6px;border-radius:2px;font-weight:500;letter-spacing:.3px;}
+    .flag.red{background:rgba(255,59,92,.15);border:1px solid rgba(255,59,92,.35);color:#ff7088;}
+    .flag.amber{background:rgba(255,184,0,.12);border:1px solid rgba(255,184,0,.3);color:#ffcc44;}
+    .flag.green{background:rgba(0,255,136,.09);border:1px solid rgba(0,255,136,.25);color:var(--green);}
+
+    hr.div{border:none;border-top:1px solid var(--border);margin:7px 0;}
+
+    .links{display:flex;gap:5px;flex-wrap:wrap;}
+    .lnk{font-size:9px;padding:5px 9px;border-radius:2px;text-decoration:none;font-weight:600;
+      letter-spacing:.3px;display:inline-flex;align-items:center;gap:3px;transition:opacity .15s;}
+    .lnk:active{opacity:.7;}
+    .lnk.dex{background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.22);color:var(--green);}
+    .lnk.gmgn{background:rgba(100,200,255,.08);border:1px solid rgba(100,200,255,.22);color:#88ddff;}
+    .lnk.atm{background:rgba(255,184,0,.08);border:1px solid rgba(255,184,0,.22);color:var(--amber);}
+    .lnk.x{background:rgba(200,200,200,.06);border:1px solid rgba(200,200,200,.18);color:#aaa;}
+
+    /* EMPTY */
+    .empty{text-align:center;padding:50px 20px;color:var(--muted);}
+    .empty-icon{font-size:44px;opacity:.3;margin-bottom:10px;}
+    .empty-txt{font-size:11px;letter-spacing:1px;line-height:1.8;}
+
+    /* CHECKLIST */
+    .checklist{background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:14px;margin-top:16px;}
+    .cl-title{font-size:10px;font-weight:700;color:var(--amber);letter-spacing:1.5px;margin-bottom:10px;}
+    .cl-item{display:flex;gap:7px;font-size:9px;color:var(--muted);line-height:1.6;margin-bottom:5px;align-items:flex-start;}
+    .cl-icon{flex-shrink:0;margin-top:1px;}
+
+    /* BOTTOM NAV */
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(2,12,6,.95);
+      border-top:1px solid var(--border);display:flex;padding:6px 0 8px;
+      backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:100;}
+    .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+      font-size:8px;color:var(--muted);letter-spacing:.5px;cursor:pointer;padding:4px;background:none;border:none;}
+    .nav-btn.active{color:var(--green);}
+    .nav-icon{font-size:18px;}
+
+    /* TABS */
+    .tab{display:none;}.tab.active{display:block;}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-title">⬡ DAMM SCREENER</div>
+    <div class="hdr-sub">SOLANA · LIVE DEXSCREENER DATA</div>
+    <span class="badge">AUTO FILTER + MANUAL CHECKLIST</span>
+  </div>
+
+  <!-- TAB: SCREENER -->
+  <div id="tab-scan" class="tab active">
+    <div class="info-bar">
+      <b>AUTO ✓</b> Boost 500+ · MCAP &lt;400K · Anime/Trump/Elon/Rebrand · Low Vol+Makers · Liquidity · V/L Ratio<br>
+      <b>MANUAL →</b> Klik link GMGN · ATM.DAY · Twitter per token
+    </div>
+    <div class="controls">
+      <button class="scan-btn" id="scanBtn" onclick="doScan()">⬡ SCAN SOLANA</button>
+      <select id="filterSel" onchange="renderCards()">
+        <option value="all">ALL</option>
+        <option value="PASS">PASS ✓</option>
+        <option value="CAUTION">CAUTION ⚠</option>
+        <option value="FAIL">FAIL ✗</option>
+      </select>
+      <select id="sortSel" onchange="renderCards()">
+        <option value="score">SORT: SCORE</option>
+        <option value="vol">SORT: VOLUME</option>
+        <option value="liq">SORT: LIQUIDITY</option>
+        <option value="age">SORT: NEWEST</option>
+      </select>
+    </div>
+    <div id="errBox" style="display:none" class="err-box"></div>
+    <div id="scanLine" style="display:none;margin-bottom:12px;overflow:hidden;border-radius:2px;"><div class="scan-line"></div></div>
+    <div id="statusBar" style="display:none" class="status"><div class="dot"></div><span id="statusTxt"></span></div>
+    <div id="cards" class="cards"></div>
+    <div id="emptyState" class="empty">
+      <div class="empty-icon">⬡</div>
+      <div class="empty-txt">Tekan SCAN SOLANA<br>untuk mulai screening token baru di Solana</div>
+    </div>
+  </div>
+
+  <!-- TAB: CHECKLIST -->
+  <div id="tab-check" class="tab">
+    <div class="checklist">
+      <div class="cl-title">📋 MANUAL CHECKLIST — CEK SETELAH AUTO SCAN</div>
+      <div id="clItems"></div>
+    </div>
+  </div>
+
+  <!-- TAB: INFO -->
+  <div id="tab-info" class="tab">
+    <div class="checklist">
+      <div class="cl-title">⬡ TENTANG DAMM SCREENER</div>
+      <div style="font-size:10px;color:var(--muted);line-height:1.9;">
+        <p style="margin-bottom:8px;">Tool ini membantu screening token baru di Solana yang cocok untuk <b style="color:var(--green)">DAMM (Dynamic AMM)</b> di Meteora.</p>
+        <p style="margin-bottom:8px;"><b style="color:var(--amber)">SCORING (0–100):</b><br>
+        • Boost count · Market cap · Volume 24h<br>
+        • Liquidity · V/L Ratio (proxy fee yield)<br>
+        • Token age · Makers activity · Nama token
+        </p>
+        <p style="margin-bottom:8px;"><b style="color:var(--amber)">VERDICT:</b><br>
+        ✅ PASS ≥ 60 — layak dipertimbangkan<br>
+        ⚠️ CAUTION 35–59 — perlu extra check<br>
+        ❌ FAIL &lt;35 — hindari
+        </p>
+        <p style="margin-bottom:8px;"><b style="color:var(--amber)">DATA SOURCE:</b><br>
+        DexScreener Public API (real-time)
+        </p>
+        <p style="color:var(--red);font-size:9px;">⚠️ Bukan financial advice. DYOR selalu.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-scan" onclick="switchTab('scan')">
+    <span class="nav-icon">⬡</span>SCREENER
+  </button>
+  <button class="nav-btn" id="nav-check" onclick="switchTab('check')">
+    <span class="nav-icon">📋</span>CHECKLIST
+  </button>
+  <button class="nav-btn" id="nav-info" onclick="switchTab('info')">
+    <span class="nav-icon">ℹ</span>INFO
+  </button>
+</div>
+
+<script>
+// ── DATA ───────────────────────────────────────────────
+let allPairs = [];
+
+const SUSPICIOUS = [
+  {r:/anime/i,l:"ANIME TOKEN",s:"red"},
+  {r:/\bai\b/i,l:"AI HYPE",s:"amber"},
+  {r:/trump/i,l:"TRUMP META",s:"red"},
+  {r:/elon/i,l:"ELON META",s:"red"},
+  {r:/musk/i,l:"MUSK META",s:"red"},
+  {r:/rebrand|relaunch/i,l:"REBRAND/RELAUNCH",s:"red"},
+  {r:/\bmeta\b/i,l:"META COPY",s:"amber"},
+  {r:/pepe|wojak|doge|shib/i,l:"MEME COPY",s:"amber"},
+  {r:/inu$/i,l:"INU COPY",s:"amber"},
+  {r:/2\.0|v2\b/i,l:"V2 RELAUNCH",s:"red"},
+];
+
+const CHECKLIST = [
+  {i:"◈",t:"GMGN: Tidak ada tanda seru merah ⚠️ di holders"},
+  {i:"◈",t:"GMGN: Jumlah Holders > Jumlah Bundler"},
+  {i:"◈",t:"GMGN: Top 10 Holders < 30% total supply"},
+  {i:"◈",t:"GMGN: Dompet baru ≥ 100"},
+  {i:"◈",t:"GMGN: Blue chip wallet ≥ 0.5%"},
+  {i:"◈",t:"GMGN: Dompet phishing < 30%"},
+  {i:"◈",t:"GMGN: Bundler < 30–60%"},
+  {i:"◈",t:"GMGN: Total Holders ≥ 800"},
+  {i:"◈",t:"GMGN: Total fees ≥ 20 SOL"},
+  {i:"◈",t:"GMGN: Avg holding/orang < $300 (distribusi merata)"},
+  {i:"⚡",t:"ATM.DAY: Volume dicap ORGANIC saat pump"},
+  {i:"𝕏",t:"Twitter/X: Komunitas aktif & genuine"},
+  {i:"𝕏",t:"Twitter/X: Reactions tidak mencurigakan (>500 ngga wajar)"},
+];
+
+// ── HELPERS ────────────────────────────────────────────
+function fmt(n){
+  if(!n&&n!==0)return"—";
+  if(n>=1e9)return`$${(n/1e9).toFixed(2)}B`;
+  if(n>=1e6)return`$${(n/1e6).toFixed(2)}M`;
+  if(n>=1e3)return`$${(n/1e3).toFixed(1)}K`;
+  return`$${n.toFixed(0)}`;
+}
+function ageStr(ts){
+  if(!ts)return"—";
+  const h=Math.floor((Date.now()-ts*1e3)/36e5);
+  if(h<1)return`${Math.floor((Date.now()-ts*1e3)/6e4)}m`;
+  if(h<24)return`${h}h`;
+  return`${Math.floor(h/24)}d`;
+}
+function ageH(ts){return ts?(Date.now()-ts*1e3)/36e5:9999;}
+
+// ── ANALYSIS ──────────────────────────────────────────
+function analyze(p){
+  const ns=((p.baseToken?.name||"")+" "+(p.baseToken?.symbol||"")).toLowerCase();
+  const mcap=p.fdv||p.marketCap||0;
+  const vol=p.volume?.h24||0;
+  const liq=p.liquidity?.usd||0;
+  const makers=(p.txns?.h24?.buys||0)+(p.txns?.h24?.sells||0);
+  const ah=ageH(p.pairCreatedAt);
+  const boosts=p.boosts?.active||0;
+  const vlr=liq>0?vol/liq:0;
+
+  let score=100, flags=[], fail=false;
+
+  if(boosts>=500){flags.push({l:`BOOST ${boosts}`,s:"red"});score-=40;fail=true;}
+  else if(boosts>=100){flags.push({l:`BOOST ${boosts}`,s:"amber"});score-=15;}
+  else if(boosts>0){flags.push({l:`BOOST ${boosts}`,s:"amber"});score-=5;}
+
+  if(mcap>0&&mcap<400000){flags.push({l:"MCAP <$400K",s:"red"});score-=25;fail=true;}
+
+  if(mcap>1e6&&makers<50&&vol<50000){flags.push({l:"LOW VOL+MAKERS+HIGH MCAP",s:"red"});score-=35;fail=true;}
+
+  for(const sp of SUSPICIOUS){
+    if(sp.r.test(ns)){
+      flags.push({l:sp.l,s:sp.s});
+      if(sp.s==="red"){score-=30;fail=true;}else score-=10;
+    }
+  }
+
+  if(ah<=24){flags.push({l:"FRESH <24H",s:"green"});score+=5;}
+  else if(ah<=168){flags.push({l:`AGE ${Math.floor(ah/24)}D`,s:"green"});}
+  else{flags.push({l:`OLD ${Math.floor(ah/24)}D`,s:"amber"});score-=10;}
+
+  if(liq<10000){flags.push({l:"LIQ <$10K",s:"red"});score-=30;fail=true;}
+  else if(liq<50000){flags.push({l:"LIQ <$50K",s:"amber"});score-=10;}
+  else if(liq>=100000){flags.push({l:"LIQ HEALTHY",s:"green"});score+=5;}
+
+  if(vol<10000){flags.push({l:"VOL LOW",s:"red"});score-=20;}
+  else if(vol>=500000){flags.push({l:"VOL HIGH",s:"green"});score+=10;}
+
+  if(vlr>=5){flags.push({l:`V/L ${vlr.toFixed(1)}x ⚡`,s:"green"});score+=15;}
+  else if(vlr>=2){flags.push({l:`V/L ${vlr.toFixed(1)}x`,s:"green"});score+=8;}
+  else if(vlr<0.5&&liq>0){flags.push({l:"V/L WEAK",s:"amber"});score-=8;}
+
+  if(makers<20){flags.push({l:"FEW MAKERS",s:"red"});score-=15;}
+  else if(makers>=200){flags.push({l:"ACTIVE MAKERS",s:"green"});score+=5;}
+
+  score=Math.max(0,Math.min(100,score));
+  const verdict=fail||score<35?"FAIL":score<60?"CAUTION":"PASS";
+  const cls=verdict==="PASS"?"clean":verdict==="CAUTION"?"caution":"flagged";
+  return{score,flags,verdict,cls,mcap,vol,liq,makers,vlr,ah};
+}
+
+// ── CARD HTML ─────────────────────────────────────────
+function cardHTML(p){
+  const a=analyze(p);
+  const sc=a.score>=60?"#00ff88":a.score>=35?"#ffb800":"#ff3b5c";
+  const ca=p.baseToken?.address||"";
+  const chain=p.chainId||"solana";
+  const pc=p.priceChange?.h24;
+  const boosts=p.boosts?.active||0;
+
+  const flagsHTML=a.flags.map(f=>`<span class="flag ${f.s}">${f.l}</span>`).join("");
+  const metricsHTML=`
+    <div class="m"><div class="ml">MARKET CAP</div><div class="mv ${a.mcap>=400000&&a.mcap<=5e6?"g":a.mcap<400000?"r":"w"}">${fmt(a.mcap)}</div></div>
+    <div class="m"><div class="ml">LIQUIDITY</div><div class="mv ${a.liq>=100000?"g":a.liq>=30000?"w":"r"}">${fmt(a.liq)}</div></div>
+    <div class="m"><div class="ml">VOL 24H</div><div class="mv ${a.vol>=500000?"g":a.vol>=50000?"n":"w"}">${fmt(a.vol)}</div></div>
+    <div class="m"><div class="ml">V/L RATIO</div><div class="mv ${a.vlr>=5?"g":a.vlr>=2?"n":"w"}">${a.vlr>0?a.vlr.toFixed(2)+"x":"—"}</div></div>
+    <div class="m"><div class="ml">MAKERS 24H</div><div class="mv ${a.makers>=200?"g":a.makers>=50?"n":"r"}">${a.makers.toLocaleString()}</div></div>
+    <div class="m"><div class="ml">AGE</div><div class="mv ${a.ah<=168?"g":"w"}">${ageStr(p.pairCreatedAt)}</div></div>
+    <div class="m"><div class="ml">CHG 24H</div><div class="mv ${pc>0?"g":pc<-20?"r":"w"}">${pc!=null?(pc>0?"+":"")+pc.toFixed(1)+"%":"—"}</div></div>
+    <div class="m"><div class="ml">BOOSTS</div><div class="mv ${boosts===0?"g":boosts>=500?"r":"w"}">${boosts===0?"NONE":boosts}</div></div>
+  `;
+
+  return`
+  <div class="card ${a.cls}">
+    <div class="score-bar"><div class="score-fill" style="width:${a.score}%;background:${sc}"></div></div>
+    <div class="card-top">
+      <div>
+        <div class="tname">${p.baseToken?.name||"Unknown"}</div>
+        <div class="tsym">$${p.baseToken?.symbol||"?"} · ${(p.dexId||"dex").toUpperCase()}</div>
+      </div>
+      <div>
+        <div class="score-num" style="color:${sc}">${a.score}</div>
+        <div class="score-lbl" style="color:${sc}">SCORE</div>
+        <span class="verdict ${a.verdict}">${a.verdict}</span>
+      </div>
+    </div>
+    <div class="metrics">${metricsHTML}</div>
+    <div class="flags">${flagsHTML}</div>
+    <hr class="div"/>
+    <div class="links">
+      <a href="https://dexscreener.com/${chain}/${p.pairAddress||ca}" target="_blank" class="lnk dex">⬡ DEX</a>
+      <a href="https://gmgn.ai/sol/token/${ca}" target="_blank" class="lnk gmgn">◈ GMGN</a>
+      <a href="https://atm.day/?address=${ca}" target="_blank" class="lnk atm">⚡ ATM</a>
+      <a href="https://x.com/search?q=%24${p.baseToken?.symbol}&f=live" target="_blank" class="lnk x">𝕏 X</a>
+    </div>
+  </div>`;
+}
+
+// ── RENDER ────────────────────────────────────────────
+function renderCards(){
+  const fv=document.getElementById("filterSel").value;
+  const sv=document.getElementById("sortSel").value;
+  const el=document.getElementById("cards");
+  const em=document.getElementById("emptyState");
+  const sb=document.getElementById("statusBar");
+
+  if(!allPairs.length){em.style.display="block";el.innerHTML="";sb.style.display="none";return;}
+
+  let pairs=[...allPairs];
+  if(fv!=="all") pairs=pairs.filter(p=>analyze(p).verdict===fv);
+
+  pairs.sort((a,b)=>{
+    if(sv==="score")return analyze(b).score-analyze(a).score;
+    if(sv==="vol")return(b.volume?.h24||0)-(a.volume?.h24||0);
+    if(sv==="liq")return(b.liquidity?.usd||0)-(a.liquidity?.usd||0);
+    if(sv==="age")return(a.pairCreatedAt||0)-(b.pairCreatedAt||0);
+    return 0;
+  });
+
+  const pass=allPairs.filter(p=>analyze(p).verdict==="PASS").length;
+  const caut=allPairs.filter(p=>analyze(p).verdict==="CAUTION").length;
+  const fail=allPairs.filter(p=>analyze(p).verdict==="FAIL").length;
+
+  document.getElementById("statusTxt").textContent=
+    `${pairs.length} ditampilkan · ${pass} PASS · ${caut} CAUTION · ${fail} FAIL`;
+  sb.style.display="flex";
+  em.style.display="none";
+  el.innerHTML=pairs.map(cardHTML).join("");
+}
+
+// ── FETCH ─────────────────────────────────────────────
+async function doScan(){
+  const btn=document.getElementById("scanBtn");
+  const err=document.getElementById("errBox");
+  const sl=document.getElementById("scanLine");
+  btn.disabled=true;btn.textContent="SCANNING...";
+  err.style.display="none";sl.style.display="block";
+  document.getElementById("cards").innerHTML="";
+  document.getElementById("emptyState").style.display="none";
+
+  try{
+    // Try latest token profiles first
+    let pairs=[];
+    try{
+      const r=await fetch("https://api.dexscreener.com/token-profiles/latest/v1");
+      if(r.ok){
+        const d=await r.json();
+        const solTokens=(Array.isArray(d)?d:[]).filter(t=>t.chainId==="solana").slice(0,30);
+        if(solTokens.length>0){
+          const addrs=solTokens.map(t=>t.tokenAddress).filter(Boolean);
+          // batch fetch pairs
+          const chunks=[];
+          for(let i=0;i<addrs.length;i+=30)chunks.push(addrs.slice(i,i+30));
+          for(const chunk of chunks){
+            const r2=await fetch(`https://api.dexscreener.com/tokens/v1/solana/${chunk.join(",")}`);
+            const d2=await r2.json();
+            if(Array.isArray(d2))pairs=pairs.concat(d2);
+          }
+        }
+      }
+    }catch(e){}
+
+    // Fallback: search trending SOL pairs
+    if(pairs.length===0){
+      const r=await fetch("https://api.dexscreener.com/latest/dex/search?q=SOL");
+      const d=await r.json();
+      pairs=(d.pairs||[]).filter(p=>p.chainId==="solana");
+    }
+
+    allPairs=pairs.slice(0,60);
+    renderCards();
+  }catch(e){
+    err.innerHTML=`⚠️ Gagal fetch data.<br>Kemungkinan CORS di browser ini.<br><br>
+      Solusi: Buka di <b>Kiwi Browser</b> + aktifkan extension <b>CORS Unblock</b><br>
+      atau deploy PWA ini ke Netlify (lihat tab INFO).`;
+    err.style.display="block";
+  }finally{
+    btn.disabled=false;btn.textContent="⬡ SCAN SOLANA";
+    sl.style.display="none";
+  }
+}
+
+// ── CHECKLIST ─────────────────────────────────────────
+function buildChecklist(){
+  const el=document.getElementById("clItems");
+  el.innerHTML=CHECKLIST.map(c=>`
+    <div class="cl-item">
+      <span class="cl-icon" style="color:${c.i==="◈"?"#88ddff":c.i==="⚡"?"#ffb800":"#aaa"}">${c.i}</span>
+      <span>${c.t}</span>
+    </div>`).join("");
+}
+
+// ── TABS ──────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");
+  document.getElementById("nav-"+name).classList.add("active");
+}
+
+// ── INIT ──────────────────────────────────────────────
+buildChecklist();
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
